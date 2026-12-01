@@ -1,0 +1,29 @@
+name: monthly-fx-rates
+on:
+  schedule:
+    - cron: "0 1 1 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Fetch rates, build page, send email
+        env:
+          RATE_URL: ${{ secrets.RATE_URL }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_TO: sherry.tsai@kdanmobile.com
+          PAGE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: python fetch_rates.py
+      - name: Save page
+        run: |
+          git config user.name "fx-bot"
+          git config user.email "fx-bot@users.noreply.github.com"
+          git add docs/index.html
+          git commit -m "update rates" || echo "no change"
+          git push
